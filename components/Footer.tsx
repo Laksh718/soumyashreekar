@@ -29,6 +29,12 @@ export default function Footer() {
         <p className="dim">© {new Date().getFullYear()} SOUMYASHREE KAR · CSRE, IIT BOMBAY</p>
         <p className="dim">BACKGROUND: A LORENZ ATTRACTOR, THE CHAOTIC SYSTEM BEHIND WEATHER. HOVER FOR SPECTRA, CLICK TO PERTURB IT.</p>
       </div>
+      <div className="footer-credit">
+        <span className="dim">DESIGNED &amp; DEVELOPED BY</span>
+        <a href="https://lakshdigital.in" target="_blank" rel="noopener">
+          LAKSHDIGITAL.IN <span aria-hidden="true">↗</span>
+        </a>
+      </div>
     </footer>
   );
 }
