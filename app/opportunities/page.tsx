@@ -12,6 +12,7 @@ export default function OpportunitiesPage() {
   return (
     <>
       <PageHero
+        shape="pearl"
         index="04"
         kicker="OPPORTUNITIES"
         title={["Join the", "observation."]}

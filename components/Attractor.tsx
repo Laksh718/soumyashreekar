@@ -3,24 +3,28 @@
 import { useEffect, useRef } from "react";
 
 /**
- * An Aizawa attractor: a chaotic orbit that wraps itself into a sphere with a
- * tube through its axis, a pearl drawn by a dynamical system, for PEARL lab.
+ * MORPHING STRANGE ATTRACTORS
+ * Four chaotic systems are integrated once, normalised to a common size, and
+ * the background morphs point-by-point between them as you scroll:
  *
- *  · Camera pose interpolates between keyframes tied to page sections.
- *  · SPECTRAL LENS: strands near the cursor are re-coloured through a
- *    hyperspectral ramp (400→1000 nm) and brightened. Geometry is never
- *    displaced.
- *  · BUTTERFLY EFFECT: clicking perturbs the orbit at the nearest point and
- *    launches bright trajectories from there, showing sensitivity to initial
- *    conditions, the reason weather is hard to forecast.
+ *   pearl     Aizawa      a sphere with a tube through its axis (PEARL lab)
+ *   butterfly Lorenz      atmospheric convection, the birth of chaos theory
+ *   bloom     Four-wing   a chaotic four-petalled flower
+ *   vortex    Rössler     a spiral disc with a fold, like an eddy or current
+ *
+ *  · SPECTRAL LENS: strands near the cursor take on hyperspectral colour and
+ *    brighten. Geometry is never displaced.
+ *  · BUTTERFLY EFFECT: a click launches two diverging trajectories.
  */
 
+export type Shape = "pearl" | "butterfly" | "bloom" | "vortex";
 type Pose = { cx: number; cy: number; scl: number; yaw: number; pitch: number };
-type Keyframe = { id: string; pose: (w: number, h: number) => Pose };
 type Burst = { idx: number; born: number; x: number; y: number };
 
 const N = 20000;
+const R = 20; // normalised radius in world units
 const smooth = (e: number) => e * e * (3 - 2 * e);
+const clamp01 = (v: number) => Math.max(0, Math.min(1, v));
 const lerpPose = (a: Pose, b: Pose, t: number): Pose => ({
   cx: a.cx + t * (b.cx - a.cx),
   cy: a.cy + t * (b.cy - a.cy),
@@ -29,50 +33,103 @@ const lerpPose = (a: Pose, b: Pose, t: number): Pose => ({
   pitch: a.pitch + t * (b.pitch - a.pitch),
 });
 
-// base ramp: deep ocean → teal → canopy → chlorophyll lime
+// ── systems ──
+type Sys = { dt: number; sub?: number; warm: number; f: (x: number, y: number, z: number) => [number, number, number]; init: [number, number, number] };
+const SYSTEMS: Record<Shape, Sys> = {
+  pearl: {
+    dt: 0.01, warm: 3000, init: [0.1, 0, 0],
+    f: (x, y, z) => {
+      const a = 0.95, b = 0.7, c = 0.6, d = 3.5, e = 0.25, f = 0.1;
+      return [(z - b) * x - d * y, d * x + (z - b) * y, c + a * z - (z * z * z) / 3 - (x * x + y * y) * (1 + e * z) + f * z * x * x * x];
+    },
+  },
+  butterfly: {
+    dt: 0.005, warm: 6000, init: [0.1, 0, 0],
+    f: (x, y, z) => [10 * (y - x), x * (28 - z) - y, x * y - (8 / 3) * z],
+  },
+  bloom: {
+    dt: 0.01, sub: 3, warm: 4000, init: [1.3, -0.18, 0.01],
+    f: (x, y, z) => {
+      const a = 0.2, b = 0.01, c = -0.4;
+      return [a * x + y * z, b * x + c * y - x * z, -z - x * y];
+    },
+  },
+  vortex: {
+    dt: 0.012, sub: 3, warm: 4000, init: [0.1, 0, 0],
+    f: (x, y, z) => [-y - z, x + 0.2 * y, 0.2 + z * (x - 5.7)],
+  },
+};
+
+/** integrate → centre → scale so the 98th-percentile radius equals R; also returns heat (normalised height) */
+function build(shape: Shape) {
+  const s = SYSTEMS[shape];
+  let [x, y, z] = s.init;
+  const stepRK = () => {
+    const [a1, b1, c1] = s.f(x, y, z);
+    const [a2, b2, c2] = s.f(x + (a1 * s.dt) / 2, y + (b1 * s.dt) / 2, z + (c1 * s.dt) / 2);
+    x += a2 * s.dt; y += b2 * s.dt; z += c2 * s.dt;
+  };
+  for (let i = 0; i < s.warm; i++) stepRK();
+  const P = new Float32Array(N * 3);
+  let mx = 0, my = 0, mz = 0;
+  const sub = s.sub ?? 1;
+  for (let i = 0; i < N; i++) {
+    for (let k = 0; k < sub; k++) stepRK();
+    P[3 * i] = x; P[3 * i + 1] = y; P[3 * i + 2] = z;
+    mx += x; my += y; mz += z;
+  }
+  mx /= N; my /= N; mz /= N;
+  const rad = new Float32Array(N);
+  for (let i = 0; i < N; i++) {
+    P[3 * i] -= mx; P[3 * i + 1] -= my; P[3 * i + 2] -= mz;
+    rad[i] = Math.hypot(P[3 * i], P[3 * i + 1], P[3 * i + 2]);
+  }
+  const sorted = Array.from(rad).sort((a, b) => a - b);
+  const k = R / (sorted[Math.floor(N * 0.98)] || 1);
+  let zMin = Infinity, zMax = -Infinity;
+  for (let i = 0; i < 3 * N; i++) P[i] *= k;
+  for (let i = 0; i < N; i++) { const v = P[3 * i + 2]; if (v < zMin) zMin = v; if (v > zMax) zMax = v; }
+  const heat = new Float32Array(N);
+  for (let i = 0; i < N; i++) heat[i] = (P[3 * i + 2] - zMin) / (zMax - zMin || 1);
+  return { P, heat };
+}
+
 const BASE: [number, number, number][] = [
   [18, 70, 92],
   [40, 150, 140],
   [120, 205, 120],
   [214, 246, 120],
-  [240, 244, 226], // pearl
+  [240, 244, 226],
 ];
-// lens ramp: violet → blue → cyan → green → yellow → red → red-edge → NIR
 const SPEC: [number, number, number][] = [
-  [123, 92, 255],
-  [61, 123, 255],
-  [34, 195, 214],
-  [95, 224, 138],
-  [232, 228, 106],
-  [255, 138, 76],
-  [255, 79, 109],
-  [179, 82, 155],
+  [123, 92, 255], [61, 123, 255], [34, 195, 214], [95, 224, 138],
+  [232, 228, 106], [255, 138, 76], [255, 79, 109], [179, 82, 155],
 ];
 function ramp(stops: [number, number, number][], t: number): [number, number, number] {
-  const x = Math.max(0, Math.min(1, t)) * (stops.length - 1);
+  const x = clamp01(t) * (stops.length - 1);
   const i = Math.min(stops.length - 2, Math.floor(x));
   const f = x - i;
   const a = stops[i], b = stops[i + 1];
   return [a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f, a[2] + (b[2] - a[2]) * f];
 }
+const BUCKETS = 64;
+const BASE_RGB = Array.from({ length: BUCKETS }, (_, i) => ramp(BASE, i / (BUCKETS - 1)));
+const BASE_STR = BASE_RGB.map(([r, g, b]) => `${r | 0},${g | 0},${b | 0}`);
 
-const HOME_BASE = (w: number, h: number): Pose => ({
-  cx: 0.62 * w, cy: 0.52 * h, scl: Math.min(w, h) / 50, yaw: 0, pitch: 0.42,
-});
-const HOME_KEYS: Keyframe[] = [
-  { id: "statement", pose: (w, h) => ({ cx: 0.26 * w, cy: 0.62 * h, scl: Math.min(w, h) / 52, yaw: 1.25, pitch: 0.9 }) },
-  { id: "themes", pose: (w, h) => ({ cx: 0.74 * w, cy: 0.46 * h, scl: Math.min(w, h) / 50, yaw: -1.55, pitch: 1.35 }) },
-  { id: "trajectory", pose: (w, h) => ({ cx: 0.72 * w, cy: 0.52 * h, scl: Math.min(w, h) / 34, yaw: 0.4, pitch: 0.2 }) },
-  { id: "join", pose: (w, h) => ({ cx: 0.5 * w, cy: 0.5 * h, scl: Math.min(w, h) / 26, yaw: 0.2, pitch: 0.6 }) },
+type Key = { id: string; shape: Shape; pose: (w: number, h: number) => Pose };
+const HOME_START = (w: number, h: number): Pose => ({ cx: 0.62 * w, cy: 0.5 * h, scl: Math.min(w, h) / 50, yaw: 0, pitch: 0.42 });
+const HOME_KEYS: Key[] = [
+  { id: "statement", shape: "butterfly", pose: (w, h) => ({ cx: 0.3 * w, cy: 0.56 * h, scl: Math.min(w, h) / 44, yaw: 0, pitch: 0.12 }) },
+  { id: "themes", shape: "bloom", pose: (w, h) => ({ cx: 0.74 * w, cy: 0.44 * h, scl: Math.min(w, h) / 58, yaw: 0.35, pitch: 1.3 }) }, // near face-on to the petals
+  { id: "trajectory", shape: "vortex", pose: (w, h) => ({ cx: 0.74 * w, cy: 0.5 * h, scl: Math.min(w, h) / 44, yaw: 0.7, pitch: 1.1 }) },
+  { id: "join", shape: "pearl", pose: (w, h) => ({ cx: 0.5 * w, cy: 0.5 * h, scl: Math.min(w, h) / 38, yaw: 0.2, pitch: 0.6 }) },
 ];
-const PAGE_BASE = (w: number, h: number): Pose => ({
-  cx: 0.74 * w, cy: 0.42 * h, scl: Math.min(w, h) / 46, yaw: -0.7, pitch: 0.5,
-});
+const PAGE_POSE = (w: number, h: number): Pose => ({ cx: 0.74 * w, cy: 0.42 * h, scl: Math.min(w, h) / 48, yaw: -0.7, pitch: 0.7 });
 
 const LENS = 190;
 const BURST_LIFE = 4.5;
 
-export default function Attractor({ mode = "home" }: { mode?: "home" | "page" }) {
+export default function Attractor({ mode = "home", shape = "pearl" }: { mode?: "home" | "page"; shape?: Shape }) {
   const ref = useRef<HTMLCanvasElement>(null);
   const mouse = useRef({ x: -9999, y: -9999 });
 
@@ -83,47 +140,15 @@ export default function Attractor({ mode = "home" }: { mode?: "home" | "page" })
     if (!ctx) return;
     const monoFamily = getComputedStyle(document.documentElement).getPropertyValue("--font-mono").trim() || "monospace";
 
-    // ── integrate the Aizawa system: a chaotic orbit that wraps a sphere
-    //    with a tube through its axis. A pearl, drawn by a dynamical system. ──
-    const A = 0.95, Bp = 0.7, Cp = 0.6, D = 3.5, E = 0.25, F = 0.1;
-    let x = 0.1, y = 0, z = 0;
-    const dt = 0.01;
-    const step3 = () => {
-      const dx = (z - Bp) * x - D * y;
-      const dy = D * x + (z - Bp) * y;
-      const dz = Cp + A * z - (z * z * z) / 3 - (x * x + y * y) * (1 + E * z) + F * z * x * x * x;
-      x += dt * dx; y += dt * dy; z += dt * dz;
-    };
-    for (let i = 0; i < 3000; i++) step3();
-    const K = 13; // scale into the same screen units the camera expects
-    const P = new Float32Array(N * 3);
-    let zMin = Infinity, zMax = -Infinity;
-    for (let i = 0; i < N; i++) {
-      step3();
-      P[3 * i] = x * K; P[3 * i + 1] = y * K; P[3 * i + 2] = z * K;
-      if (z < zMin) zMin = z;
-      if (z > zMax) zMax = z;
-    }
-    let mx = 0, my = 0, mz = 0;
-    for (let i = 0; i < N; i++) { mx += P[3 * i]; my += P[3 * i + 1]; mz += P[3 * i + 2]; }
-    mx /= N; my /= N; mz /= N;
-    const zLo = zMin * K, zSpan = (zMax - zMin) * K;
+    const needed: Shape[] = mode === "home" ? ["pearl", "butterfly", "bloom", "vortex"] : [shape];
+    const sets = {} as Record<Shape, { P: Float32Array; heat: Float32Array }>;
+    needed.forEach((s) => (sets[s] = build(s)));
 
-    const baseRGB = new Float32Array(N * 3);
+    const cur = new Float32Array(N * 3);
     const heat = new Float32Array(N);
-    const col: string[] = new Array(N);
-    for (let i = 0; i < N; i++) {
-      const t = Math.max(0, Math.min(1, (P[3 * i + 2] - zLo) / zSpan));
-      heat[i] = t;
-      const [r, g, b] = ramp(BASE, t);
-      baseRGB[3 * i] = r; baseRGB[3 * i + 1] = g; baseRGB[3 * i + 2] = b;
-      col[i] = `${r | 0},${g | 0},${b | 0}`;
-    }
-
     const sx = new Float32Array(N), sy = new Float32Array(N), sd = new Float32Array(N);
     const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    let raf = 0, timer = 0, head = 0, ox = 0, oy = 0, oyaw = 0, opitch = 0;
-    let lensR = 0; // eased lens radius (grows when the cursor is present)
+    let raf = 0, timer = 0, head = 0, ox = 0, oy = 0, oyaw = 0, opitch = 0, lensR = 0;
     const t0 = performance.now();
     const bursts: Burst[] = [];
     let w = 0, h = 0;
@@ -139,7 +164,14 @@ export default function Attractor({ mode = "home" }: { mode?: "home" | "page" })
     const progress = (id: string) => {
       const el = document.getElementById(id);
       if (!el) return 0;
-      return smooth(Math.max(0, Math.min(1, (h - el.getBoundingClientRect().top) / h)));
+      return smooth(clamp01((h * 0.9 - el.getBoundingClientRect().top) / (h * 0.75)));
+    };
+
+    const blendInto = (target: { P: Float32Array; heat: Float32Array }, t: number) => {
+      if (t >= 1) { cur.set(target.P); heat.set(target.heat); return; }
+      const TP = target.P, TH = target.heat;
+      for (let i = 0; i < 3 * N; i++) cur[i] += (TP[i] - cur[i]) * t;
+      for (let i = 0; i < N; i++) heat[i] += (TH[i] - heat[i]) * t;
     };
 
     const frame = () => {
@@ -149,21 +181,23 @@ export default function Attractor({ mode = "home" }: { mode?: "home" | "page" })
       const hover = mxp > -9000 && !mobile;
 
       let pose: Pose;
-      let squash = 1;
       let fade = 1;
       if (mode === "home") {
-        pose = HOME_BASE(w, h);
+        cur.set(sets.pearl.P); heat.set(sets.pearl.heat);
+        pose = HOME_START(w, h);
         for (const k of HOME_KEYS) {
           const p = progress(k.id);
+          if (p <= 0) continue;
+          blendInto(sets[k.shape], p);
           pose = lerpPose(pose, k.pose(w, h), p);
-          squash *= (1 - 2 * p * (1 - p)) * (1 + 0.2 * p);
         }
       } else {
-        pose = PAGE_BASE(w, h);
+        cur.set(sets[shape].P); heat.set(sets[shape].heat);
+        pose = PAGE_POSE(w, h);
         fade = Math.max(0.28, 1 - window.scrollY / (h * 1.1));
       }
       cv.style.opacity = fade.toFixed(3);
-      const drift = reduced ? 0 : now * 0.085; // slow spin around the axis
+      const spin = reduced ? 0 : Math.sin(now * 0.16) * 0.32; // gentle sway, keeps each shape near its best view
 
       if (hover) {
         const ex = (mxp - 0.5 * w) / (0.5 * w), ey = (myp - 0.5 * h) / (0.5 * h);
@@ -173,20 +207,18 @@ export default function Attractor({ mode = "home" }: { mode?: "home" | "page" })
       lensR += ((hover ? LENS : 0) - lensR) * 0.08;
 
       const cx = (mobile ? 0.5 * w : pose.cx) + ox;
-      const cy = (mobile ? 0.5 * h : pose.cy) + oy;
-      const scl = pose.scl * squash * (mobile ? 0.9 : 1);
-      const yaw = pose.yaw + oyaw + drift, pitch = pose.pitch + opitch;
+      const cy = (mobile ? 0.46 * h : pose.cy) + oy;
+      const scl = pose.scl * (mobile ? 1.15 : 1);
+      const yaw = pose.yaw + oyaw + spin, pitch = pose.pitch + opitch;
       const cyw = Math.cos(yaw), syw = Math.sin(yaw), cp = Math.cos(pitch), sp = Math.sin(pitch);
-      const rx = mx * cyw - my * syw, ry = mx * syw + my * cyw;
-      const cDepth = ry * cp - mz * sp, cH = ry * sp + mz * cp;
 
       for (let i = 0; i < N; i++) {
-        const px = P[3 * i], py = P[3 * i + 1], pz = P[3 * i + 2];
+        const px = cur[3 * i], py = cur[3 * i + 1], pz = cur[3 * i + 2];
         const ax = px * cyw - py * syw, ay = px * syw + py * cyw;
-        const depth = Math.max(-1, Math.min(1, (ay * cp - pz * sp - cDepth) / 18));
+        const depth = Math.max(-1, Math.min(1, (ay * cp - pz * sp) / R));
         const persp = 1 + 0.22 * depth;
-        sx[i] = cx + (ax - rx) * scl * persp;
-        sy[i] = cy - (ay * sp + pz * cp - cH) * scl * persp;
+        sx[i] = cx + ax * scl * persp;
+        sy[i] = cy - (ay * sp + pz * cp) * scl * persp;
         sd[i] = depth;
       }
 
@@ -198,21 +230,19 @@ export default function Attractor({ mode = "home" }: { mode?: "home" | "page" })
       const step = mobile ? 3 : 1;
       const lr = lensR, lr2 = lr * lr;
       for (let i = step; i < N - step; i += step) {
+        const hb = Math.min(BUCKETS - 1, Math.max(0, (heat[i] * (BUCKETS - 1)) | 0));
         let a = Math.min(1, (0.1 + 0.46 * heat[i]) * (1 + 0.4 * sd[i]));
         let stroke: string;
         const dx = sx[i] - mxp, dy = sy[i] - myp;
         const d2 = dx * dx + dy * dy;
         if (lr > 2 && d2 < lr2) {
-          // spectral lens: hue by horizontal position across the lens
           const f = Math.min(1, 1.25 * (1 - Math.sqrt(d2) / lr) ** 0.9);
           const [r2, g2, b2] = ramp(SPEC, (dx / lr + 1) / 2);
-          const r = baseRGB[3 * i] + (r2 - baseRGB[3 * i]) * f;
-          const g = baseRGB[3 * i + 1] + (g2 - baseRGB[3 * i + 1]) * f;
-          const b = baseRGB[3 * i + 2] + (b2 - baseRGB[3 * i + 2]) * f;
+          const [r1, g1, b1] = BASE_RGB[hb];
           a = Math.min(1, a + 0.7 * f);
-          stroke = `rgba(${r | 0},${g | 0},${b | 0},${a.toFixed(2)})`;
+          stroke = `rgba(${(r1 + (r2 - r1) * f) | 0},${(g1 + (g2 - g1) * f) | 0},${(b1 + (b2 - b1) * f) | 0},${a.toFixed(2)})`;
         } else {
-          stroke = `rgba(${col[i]},${a.toFixed(2)})`;
+          stroke = `rgba(${BASE_STR[hb]},${a.toFixed(2)})`;
         }
         ctx.beginPath();
         ctx.moveTo((sx[i - step] + sx[i]) / 2, (sy[i - step] + sy[i]) / 2);
@@ -221,7 +251,6 @@ export default function Attractor({ mode = "home" }: { mode?: "home" | "page" })
         ctx.stroke();
       }
 
-      // ambient comets travelling along the orbit
       if (!reduced) {
         head = (head + 0.6) % N;
         ctx.lineWidth = 1.5;
@@ -239,15 +268,13 @@ export default function Attractor({ mode = "home" }: { mode?: "home" | "page" })
         }
       }
 
-      // butterfly bursts: two diverging trajectories from the clicked point
       for (let b = bursts.length - 1; b >= 0; b--) {
         const B = bursts[b];
         const age = now - B.born;
         if (age > BURST_LIFE) { bursts.splice(b, 1); continue; }
         const life = 1 - age / BURST_LIFE;
         const travel = Math.floor(age * 520);
-        const branches = [0, 37]; // second branch offset = the "tiny perturbation"
-        branches.forEach((off, bi) => {
+        [0, 37].forEach((off, bi) => {
           const tail = 260;
           for (let k = 0; k < tail; k++) {
             const i = (B.idx + off + travel - k + N) % N, j = (i + 1) % N;
@@ -285,7 +312,6 @@ export default function Attractor({ mode = "home" }: { mode?: "home" | "page" })
     const onClick = (e: MouseEvent) => {
       const el = e.target as HTMLElement;
       if (el.closest("a, button, input, textarea, label, summary, [role='button']")) return;
-      // nearest orbit point on screen
       let best = -1, bd = 60 * 60;
       for (let i = 0; i < N; i += 4) {
         const dx = sx[i] - e.clientX, dy = sy[i] - e.clientY, d = dx * dx + dy * dy;
@@ -307,7 +333,7 @@ export default function Attractor({ mode = "home" }: { mode?: "home" | "page" })
       window.removeEventListener("click", onClick);
       document.removeEventListener("mouseleave", onLeave);
     };
-  }, [mode]);
+  }, [mode, shape]);
 
   return <canvas ref={ref} className="attractor" aria-hidden="true" role="presentation" />;
 }

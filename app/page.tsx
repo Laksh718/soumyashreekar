@@ -31,15 +31,17 @@ export default function Home() {
           <br />
           <span className="click-chip">✦</span> CLICK TO PERTURB THE SYSTEM
         </p>
-        <h1 id="hero-title" className="display hero-title hero-lab">
-          <span className="line">PEARL</span>
-          <span className="sr-only"> · {lab.name}</span>
+        <h1 id="hero-title" className="display hero-title">
+          <span className="line">Soumyashree</span>
+          <span className="line indent">Kar</span>
         </h1>
         <p className="hero-caption mono">
-          <span className="acr">P</span>RECISION <span className="acr">A</span>NALYTICS &amp;{" "}
-          <span className="acr">A</span>GRI-INTELLIGENCE <span className="acr">L</span>AB
+          {profile.role.toUpperCase()}, {profile.deptShort} · {profile.instituteShort.toUpperCase()}
           <br />
-          <span className="dim">CSRE · IIT BOMBAY · PI {lab.pi.toUpperCase()}</span>
+          PRINCIPAL INVESTIGATOR,{" "}
+          <Link href="/research" className="pearl-tag">
+            <span className="acr">PEARL</span> · PRECISION ANALYTICS &amp; AGRI-INTELLIGENCE LAB
+          </Link>
         </p>
       </section>
 
@@ -57,9 +59,13 @@ export default function Home() {
             to <em className="accent">resilience.</em>
           </h3>
           <div className="reveal">
-            <p className="mono body-caps">{lab.mission.toUpperCase()}</p>
+            <p className="mono body-caps">
+              DR. SOUMYASHREE KAR WORKS ON MACHINE LEARNING FOR HIGH-THROUGHPUT PLANT PHENOTYPING, HYPERSPECTRAL REMOTE
+              SENSING AND OCEAN FORECASTING. AT CSRE, IIT BOMBAY SHE LEADS <span className="acr">PEARL</span>, THE
+              PRECISION ANALYTICS AND AGRI-INTELLIGENCE LAB.
+            </p>
             <p className="mono body-caps dim">
-              OUR WORK RUNS FROM SORGHUM CANOPIES IN SEMI-ARID FIELDS TO WAVE BUOYS IN THE GULF OF MEXICO. THE SAME
+              HER WORK RUNS FROM SORGHUM CANOPIES IN SEMI-ARID FIELDS TO WAVE BUOYS IN THE GULF OF MEXICO. THE SAME
               QUESTION CONNECTS IT: HOW DOES A LIVING SYSTEM BEHAVE UNDER STRESS, AND CAN WE SEE IT IN TIME?
             </p>
             <ul className="bullets mono">
@@ -199,7 +205,7 @@ export default function Home() {
         <div className="pi">
           <div className="reveal">
             <p className="mono kicker">
-              <span className="accent">◇</span> PRINCIPAL INVESTIGATOR
+              <span className="accent">◇</span> ABOUT · PRINCIPAL INVESTIGATOR, PEARL
             </p>
             <h2 className="display h-lg">{lab.pi}</h2>
             <p className="mono body-caps dim pi-role">

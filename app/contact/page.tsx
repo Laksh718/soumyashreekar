@@ -18,6 +18,7 @@ export default function ContactPage() {
   return (
     <>
       <PageHero
+        shape="vortex"
         index="05"
         kicker="CONTACT"
         title={["Send a", "signal."]}

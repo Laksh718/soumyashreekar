@@ -13,6 +13,7 @@ export default function PublicationsPage() {
   return (
     <>
       <PageHero
+        shape="butterfly"
         index="03"
         kicker="PUBLICATIONS"
         title={["The archive."]}

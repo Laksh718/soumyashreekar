@@ -46,6 +46,7 @@ export default function ResearchPage() {
   return (
     <>
       <PageHero
+        shape="bloom"
         index="01"
         kicker="RESEARCH"
         title={["Sensing systems", "under stress."]}

@@ -1,19 +1,21 @@
-import Attractor from "./Attractor";
+import Attractor, { type Shape } from "./Attractor";
 
 export default function PageHero({
   index,
   kicker,
   title,
   lede,
+  shape = "pearl",
 }: {
   index: string;
   kicker: string;
   title: [string, string?];
   lede: string;
+  shape?: Shape;
 }) {
   return (
     <>
-      <Attractor mode="page" />
+      <Attractor mode="page" shape={shape} />
       <section className="page-hero section">
         <p className="mono kicker reveal">
           <span className="accent">{index}</span> / {kicker}

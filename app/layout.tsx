@@ -10,12 +10,12 @@ const mono = Space_Mono({ subsets: ["latin"], weight: ["400", "700"], variable: 
 
 export const metadata: Metadata = {
   title: {
-    default: "PEARL · Precision Analytics and Agri-Intelligence Lab · IIT Bombay",
-    template: "%s · PEARL Lab, IIT Bombay",
+    default: "Dr. Soumyashree Kar · PEARL Lab, IIT Bombay",
+    template: "%s · Dr. Soumyashree Kar",
   },
   description:
-    "PEARL (Precision Analytics and Agri-Intelligence Lab) at CSRE, IIT Bombay, led by Dr. Soumyashree Kar: machine learning for plant phenomics, hyperspectral remote sensing and ocean forecasting.",
-  keywords: ["PEARL lab", "Precision Analytics and Agri-Intelligence Lab", "Soumyashree Kar", "IIT Bombay", "CSRE", "plant phenomics", "hyperspectral", "machine learning", "ocean forecasting", "explainable AI"],
+    "Dr. Soumyashree Kar, Assistant Professor at CSRE, IIT Bombay, and PI of PEARL (Precision Analytics and Agri-Intelligence Lab): machine learning for plant phenomics, hyperspectral remote sensing and ocean forecasting.",
+  keywords: ["Soumyashree Kar", "PEARL lab", "Precision Analytics and Agri-Intelligence Lab", "IIT Bombay", "CSRE", "plant phenomics", "hyperspectral", "machine learning", "ocean forecasting", "explainable AI"],
 };
 
 export const viewport: Viewport = { themeColor: "#0a0c0b" };

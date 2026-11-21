@@ -23,6 +23,7 @@ export default function TeachingPage() {
   return (
     <>
       <PageHero
+        shape="vortex"
         index="02"
         kicker="TEACHING & MENTORING"
         title={["Learning to", "observe."]}
