@@ -20,9 +20,7 @@ export const profile = {
     "Powai, Mumbai 400076",
     "Maharashtra, India",
   ],
-  // TODO: add the official address (verified domain on Scholar: iitb.ac.in).
-  // While empty, the site shows profile links instead of a mailto.
-  email: "",
+  email: "soumyakar@iitb.ac.in",
   links: {
     scholar: "https://scholar.google.com/citations?user=pYbBMHMAAAAJ&hl=en",
     linkedin: "https://www.linkedin.com/in/soumyashree-kar-07b18619a/",
@@ -38,6 +36,15 @@ export const profile = {
     "Time-Series Forecasting",
     "Precision Agriculture",
   ],
+};
+
+export const lab = {
+  short: "PEARL",
+  name: "Precision Analytics and Agri-Intelligence Lab",
+  pi: "Dr. Soumyashree Kar",
+  home: "CSRE, IIT Bombay",
+  mission:
+    "PEARL builds machine learning that reads crops, canopies and coastlines through their spectra and signals, so stress, risk and change can be measured before they become visible.",
 };
 
 export const metrics = {
@@ -165,6 +172,8 @@ export type Publication = {
   themes: ThemeId[];
   url?: string;
   featured?: boolean;
+  /** short lab project name, for active PEARL projects */
+  project?: string;
 };
 
 const scholarQ = (t: string) =>
@@ -334,7 +343,7 @@ const raw: Publication[] = [
     authors: "A Srivastava, S Kar",
     venue: "arXiv:2606.19623",
     year: 2026, cites: 1, type: "preprint", themes: ["phenomics", "methods"],
-    url: arxiv("2606.19623"),
+    url: arxiv("2606.19623"), project: "SEAGAN",
   },
   {
     id: "rf-2022",
@@ -349,7 +358,7 @@ const raw: Publication[] = [
     authors: "M Mittal, S Kar",
     venue: "arXiv:2608.28343",
     year: 2026, type: "preprint", themes: ["phenomics", "methods"],
-    url: arxiv("2608.28343"),
+    url: arxiv("2608.28343"), project: "Temporal point-cloud completion",
   },
   {
     id: "phenointel-2026",
@@ -357,14 +366,14 @@ const raw: Publication[] = [
     authors: "N SV, S Kar",
     venue: "arXiv:2608.27999",
     year: 2026, type: "preprint", themes: ["phenomics", "methods"],
-    url: arxiv("2608.27999"),
+    url: arxiv("2608.27999"), project: "PhenoIntel",
   },
   {
     id: "unmixing-2026",
     title: "Hyperspectral Unmixing Algorithms with Explainability: An Assessment of Geometric and Deep Learning Methods",
     authors: "UA Gupta, S Kar",
     venue: "IGARSS 2026 – IEEE International Geoscience and Remote Sensing Symposium",
-    year: 2026, type: "conference", themes: ["spectral", "methods"],
+    year: 2026, type: "conference", themes: ["spectral", "methods"], project: "Explainable spectral unmixing",
   },
   {
     id: "diffseg-2026",
@@ -372,14 +381,14 @@ const raw: Publication[] = [
     authors: "G Chaurakoti, S Kar",
     venue: "arXiv:2607.23680",
     year: 2026, type: "preprint", themes: ["phenomics", "methods"],
-    url: arxiv("2607.23680"),
+    url: arxiv("2607.23680"), project: "Diffusion-guided stress segmentation",
   },
   {
     id: "stspec-2026",
     title: "Deep Spatio-Temporal-Spectral Learning from 3D Point Clouds for Plant Stress Phenotyping",
     authors: "A Sharma, S Kar",
     venue: "International Conference on Machine Intelligence for GeoAnalytics and Remote Sensing (MIGARS) 2026",
-    year: 2026, type: "conference", themes: ["phenomics", "spectral"],
+    year: 2026, type: "conference", themes: ["phenomics", "spectral"], project: "4D spectral point clouds",
   },
   {
     id: "stressidx-2026",
@@ -387,7 +396,7 @@ const raw: Publication[] = [
     authors: "R Kumar, S Kar",
     venue: "arXiv:2607.06585",
     year: 2026, type: "preprint", themes: ["phenomics", "methods"],
-    url: arxiv("2607.06585"),
+    url: arxiv("2607.06585"), project: "Explainable stress indexing",
   },
   {
     id: "phenonest-2026",
@@ -395,14 +404,14 @@ const raw: Publication[] = [
     authors: "J Ghadge, S Kar, SS Durbha",
     venue: "arXiv:2607.03245",
     year: 2026, type: "preprint", themes: ["phenomics", "methods"],
-    url: arxiv("2607.03245"),
+    url: arxiv("2607.03245"), project: "PhenoNEST",
   },
   {
     id: "drought-2025",
     title: "Assessment of Spatio-Temporal Dynamics of Drought Stress Anomalies Using Hyperspectral Imagery Fusion",
     authors: "P Choudhary, R Dhumal, S Kar",
     venue: "ISPRS Annals of the Photogrammetry, Remote Sensing and Spatial Information Sciences",
-    year: 2025, type: "conference", themes: ["spectral", "phenomics"],
+    year: 2025, type: "conference", themes: ["spectral", "phenomics"], project: "Drought anomaly fusion",
   },
   {
     id: "seasit-2024",
@@ -476,7 +485,7 @@ export const trajectory = [
   {
     span: "Now",
     place: "CSRE, IIT Bombay",
-    focus: "Assistant Professor leading a group on AI for plant phenomics, hyperspectral sensing and Earth-system time series.",
+    focus: "Assistant Professor and founder of PEARL: AI for plant phenomics, hyperspectral sensing and Earth-system time series.",
   },
 ];
 
@@ -542,13 +551,13 @@ export const openings = [
     title: "Research internships",
     when: "Summer · short-term",
     body:
-      "A small number of internships for motivated undergraduates with prior ML or remote sensing projects. Applicants should already have a specific idea that matches a current direction of the group.",
+      "A small number of internships for motivated undergraduates with prior ML or remote sensing projects. Applicants should already have a specific idea that matches a current direction of PEARL.",
   },
 ];
 
 export const faqs = [
   {
-    q: "How do I apply for a Ph.D. with the group?",
+    q: "How do I apply for a Ph.D. at PEARL?",
     a: "Apply through the official IIT Bombay postgraduate admissions process and select CSRE. Email beforehand with a short statement of interest that names a direction from the Research page.",
   },
   {
@@ -561,6 +570,6 @@ export const faqs = [
   },
   {
     q: "Do you take remote interns?",
-    a: "Rarely. Priority goes to students who can work on campus with the group's sensors, compute and field data.",
+    a: "Rarely. Priority goes to students who can work on campus with PEARL's sensors, compute and field data.",
   },
 ];

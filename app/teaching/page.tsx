@@ -49,7 +49,7 @@ export default function TeachingPage() {
       </section>
 
       <section className="section is-light" data-theme="light">
-        <h2 className="display h-lg reveal">How the group works</h2>
+        <h2 className="display h-lg reveal">How PEARL works</h2>
         <div className="principles">
           {PRINCIPLES.map(([h, b], i) => (
             <div key={h} className="principle reveal">
@@ -68,7 +68,7 @@ export default function TeachingPage() {
         <h2 className="display h-lg reveal">
           Recent work by students
           <br />
-          <span className="dim">in the group.</span>
+          <span className="dim">at PEARL.</span>
         </h2>
         <ol className="student-list">
           {studentWork.map((p) => (
@@ -82,7 +82,7 @@ export default function TeachingPage() {
           ))}
         </ol>
         <div className="reveal" style={{ marginTop: 48 }}>
-          <Link href="/opportunities" className="btn btn-accent mono">JOIN THE GROUP →</Link>
+          <Link href="/opportunities" className="btn btn-accent mono">JOIN PEARL →</Link>
         </div>
       </section>
     </>

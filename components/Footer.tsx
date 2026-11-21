@@ -26,8 +26,8 @@ export default function Footer() {
         </div>
       </div>
       <div className="footer-base">
-        <p className="dim">© {new Date().getFullYear()} SOUMYASHREE KAR · CSRE, IIT BOMBAY</p>
-        <p className="dim">BACKGROUND: A LORENZ ATTRACTOR, THE CHAOTIC SYSTEM BEHIND WEATHER. HOVER FOR SPECTRA, CLICK TO PERTURB IT.</p>
+        <p className="dim">© {new Date().getFullYear()} PEARL · PRECISION ANALYTICS AND AGRI-INTELLIGENCE LAB · CSRE, IIT BOMBAY</p>
+        <p className="dim">BACKGROUND: AN AIZAWA ATTRACTOR, A CHAOTIC ORBIT SHAPED LIKE A PEARL. HOVER FOR SPECTRA, CLICK TO PERTURB IT.</p>
       </div>
       <div className="footer-credit">
         <span className="dim">DESIGNED &amp; DEVELOPED BY</span>

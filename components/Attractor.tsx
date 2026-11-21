@@ -3,8 +3,8 @@
 import { useEffect, useRef } from "react";
 
 /**
- * A Lorenz attractor: the system Lorenz derived in 1963 from atmospheric
- * convection, drawn as a living environmental signal behind the content.
+ * An Aizawa attractor: a chaotic orbit that wraps itself into a sphere with a
+ * tube through its axis, a pearl drawn by a dynamical system, for PEARL lab.
  *
  *  · Camera pose interpolates between keyframes tied to page sections.
  *  · SPECTRAL LENS: strands near the cursor are re-coloured through a
@@ -35,6 +35,7 @@ const BASE: [number, number, number][] = [
   [40, 150, 140],
   [120, 205, 120],
   [214, 246, 120],
+  [240, 244, 226], // pearl
 ];
 // lens ramp: violet → blue → cyan → green → yellow → red → red-edge → NIR
 const SPEC: [number, number, number][] = [
@@ -56,16 +57,16 @@ function ramp(stops: [number, number, number][], t: number): [number, number, nu
 }
 
 const HOME_BASE = (w: number, h: number): Pose => ({
-  cx: 0.6 * w, cy: 0.53 * h, scl: Math.min(w, h) / 42, yaw: 0, pitch: 0,
+  cx: 0.62 * w, cy: 0.52 * h, scl: Math.min(w, h) / 50, yaw: 0, pitch: 0.42,
 });
 const HOME_KEYS: Keyframe[] = [
-  { id: "statement", pose: (w, h) => ({ cx: 0.3 * w, cy: 0.66 * h, scl: Math.min(w, h) / 62, yaw: 1.25, pitch: 0.5 }) },
-  { id: "themes", pose: (w, h) => ({ cx: 0.7 * w, cy: 0.48 * h, scl: Math.min(w, h) / 58, yaw: -1.55, pitch: 1.15 }) },
-  { id: "trajectory", pose: (w, h) => ({ cx: 0.5 * w, cy: 0.62 * h, scl: Math.min(w, h) / 36, yaw: 0.4, pitch: 1.1 }) },
-  { id: "join", pose: (w, h) => ({ cx: 0.56 * w, cy: 0.52 * h, scl: Math.min(w, h) / 30, yaw: 0.2, pitch: 1.05 }) },
+  { id: "statement", pose: (w, h) => ({ cx: 0.26 * w, cy: 0.62 * h, scl: Math.min(w, h) / 52, yaw: 1.25, pitch: 0.9 }) },
+  { id: "themes", pose: (w, h) => ({ cx: 0.74 * w, cy: 0.46 * h, scl: Math.min(w, h) / 50, yaw: -1.55, pitch: 1.35 }) },
+  { id: "trajectory", pose: (w, h) => ({ cx: 0.72 * w, cy: 0.52 * h, scl: Math.min(w, h) / 34, yaw: 0.4, pitch: 0.2 }) },
+  { id: "join", pose: (w, h) => ({ cx: 0.5 * w, cy: 0.5 * h, scl: Math.min(w, h) / 26, yaw: 0.2, pitch: 0.6 }) },
 ];
 const PAGE_BASE = (w: number, h: number): Pose => ({
-  cx: 0.74 * w, cy: 0.42 * h, scl: Math.min(w, h) / 50, yaw: -0.7, pitch: 0.75,
+  cx: 0.74 * w, cy: 0.42 * h, scl: Math.min(w, h) / 46, yaw: -0.7, pitch: 0.5,
 });
 
 const LENS = 190;
@@ -82,29 +83,37 @@ export default function Attractor({ mode = "home" }: { mode?: "home" | "page" })
     if (!ctx) return;
     const monoFamily = getComputedStyle(document.documentElement).getPropertyValue("--font-mono").trim() || "monospace";
 
-    // ── integrate the Lorenz system (σ=10, ρ=28, β=8/3) ──
-    const beta = 8 / 3;
+    // ── integrate the Aizawa system: a chaotic orbit that wraps a sphere
+    //    with a tube through its axis. A pearl, drawn by a dynamical system. ──
+    const A = 0.95, Bp = 0.7, Cp = 0.6, D = 3.5, E = 0.25, F = 0.1;
     let x = 0.1, y = 0, z = 0;
-    const dt = 0.005;
-    for (let i = 0; i < 6000; i++) {
-      const dx = 10 * (y - x), dy = x * (28 - z) - y, dz = x * y - beta * z;
+    const dt = 0.01;
+    const step3 = () => {
+      const dx = (z - Bp) * x - D * y;
+      const dy = D * x + (z - Bp) * y;
+      const dz = Cp + A * z - (z * z * z) / 3 - (x * x + y * y) * (1 + E * z) + F * z * x * x * x;
       x += dt * dx; y += dt * dy; z += dt * dz;
-    }
+    };
+    for (let i = 0; i < 3000; i++) step3();
+    const K = 13; // scale into the same screen units the camera expects
     const P = new Float32Array(N * 3);
+    let zMin = Infinity, zMax = -Infinity;
     for (let i = 0; i < N; i++) {
-      const dx = 10 * (y - x), dy = x * (28 - z) - y, dz = x * y - beta * z;
-      x += dt * dx; y += dt * dy; z += dt * dz;
-      P[3 * i] = x; P[3 * i + 1] = y; P[3 * i + 2] = z;
+      step3();
+      P[3 * i] = x * K; P[3 * i + 1] = y * K; P[3 * i + 2] = z * K;
+      if (z < zMin) zMin = z;
+      if (z > zMax) zMax = z;
     }
     let mx = 0, my = 0, mz = 0;
     for (let i = 0; i < N; i++) { mx += P[3 * i]; my += P[3 * i + 1]; mz += P[3 * i + 2]; }
     mx /= N; my /= N; mz /= N;
+    const zLo = zMin * K, zSpan = (zMax - zMin) * K;
 
     const baseRGB = new Float32Array(N * 3);
     const heat = new Float32Array(N);
     const col: string[] = new Array(N);
     for (let i = 0; i < N; i++) {
-      const t = Math.max(0, Math.min(1, (P[3 * i + 2] - 2) / 46));
+      const t = Math.max(0, Math.min(1, (P[3 * i + 2] - zLo) / zSpan));
       heat[i] = t;
       const [r, g, b] = ramp(BASE, t);
       baseRGB[3 * i] = r; baseRGB[3 * i + 1] = g; baseRGB[3 * i + 2] = b;
@@ -154,7 +163,7 @@ export default function Attractor({ mode = "home" }: { mode?: "home" | "page" })
         fade = Math.max(0.28, 1 - window.scrollY / (h * 1.1));
       }
       cv.style.opacity = fade.toFixed(3);
-      const drift = reduced ? 0 : Math.sin(now * 0.07) * 0.18;
+      const drift = reduced ? 0 : now * 0.085; // slow spin around the axis
 
       if (hover) {
         const ex = (mxp - 0.5 * w) / (0.5 * w), ey = (myp - 0.5 * h) / (0.5 * h);
@@ -174,7 +183,7 @@ export default function Attractor({ mode = "home" }: { mode?: "home" | "page" })
       for (let i = 0; i < N; i++) {
         const px = P[3 * i], py = P[3 * i + 1], pz = P[3 * i + 2];
         const ax = px * cyw - py * syw, ay = px * syw + py * cyw;
-        const depth = Math.max(-1, Math.min(1, (ay * cp - pz * sp - cDepth) / 22));
+        const depth = Math.max(-1, Math.min(1, (ay * cp - pz * sp - cDepth) / 18));
         const persp = 1 + 0.22 * depth;
         sx[i] = cx + (ax - rx) * scl * persp;
         sy[i] = cy - (ay * sp + pz * cp - cH) * scl * persp;

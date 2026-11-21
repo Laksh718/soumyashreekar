@@ -107,10 +107,13 @@ export default function Header() {
 
   return (
     <header ref={header} className={`site-header${light ? " on-light" : ""}${open ? " is-open" : ""}`}>
-      <Link href="/" className="brand" aria-label="Dr. Soumyashree Kar, home">
+      <Link href="/" className="brand" aria-label="PEARL: Precision Analytics and Agri-Intelligence Lab, home">
         <Logo className="brand-mark" />
-        <span className="brand-name">
-          <span className="brand-dr">Dr.</span> Soumyashree Kar
+        <span className="brand-name">PEARL</span>
+        <span className="brand-sub mono">
+          PRECISION ANALYTICS &amp;
+          <br />
+          AGRI-INTELLIGENCE LAB
         </span>
       </Link>
 
@@ -145,7 +148,7 @@ export default function Header() {
             </Link>
           ))}
         </nav>
-        <p className="mono mobile-meta">IST {clock.h}:{clock.m} {clock.p} · CSRE, IIT BOMBAY</p>
+        <p className="mono mobile-meta">PEARL · CSRE, IIT BOMBAY · IST {clock.h}:{clock.m} {clock.p}</p>
       </div>
     </header>
   );

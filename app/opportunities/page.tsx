@@ -15,7 +15,7 @@ export default function OpportunitiesPage() {
         index="04"
         kicker="OPPORTUNITIES"
         title={["Join the", "observation."]}
-        lede="THE GROUP IS RECRUITING. WE ARE LOOKING FOR STUDENTS WHO WANT TO BUILD MACHINE LEARNING THAT HOLDS UP OUTSIDE THE BENCHMARK: IN THE FIELD, AT SEA AND FROM ORBIT."
+        lede="PEARL IS RECRUITING. WE ARE LOOKING FOR STUDENTS WHO WANT TO BUILD MACHINE LEARNING THAT HOLDS UP OUTSIDE THE BENCHMARK: IN THE FIELD, AT SEA AND FROM ORBIT."
       />
 
       <section className="section">
