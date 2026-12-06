@@ -14,6 +14,7 @@ import { cssRgb, useAppearance } from "../lib/appearance";
  *   vortex    Rössler     a spiral disc with a fold, like an eddy or current
  *
  * Drawn quietly in a single theme colour; no cursor or click effects.
+ * Redraws only when the scroll position changes (no idle animation loop).
  */
 
 export type Shape = "pearl" | "butterfly" | "bloom" | "vortex";
@@ -123,17 +124,16 @@ export default function Attractor({ mode = "home", shape = "pearl" }: { mode?: "
 
     const cur = new Float32Array(N * 3);
     const heat = new Float32Array(N);
-    const sx = new Float32Array(N), sy = new Float32Array(N), sd = new Float32Array(N);
-    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    let raf = 0, timer = 0;
-    const t0 = performance.now();
-    let w = 0, h = 0;
+    const sx = new Float32Array(N), sy = new Float32Array(N);
+    const order = new Uint32Array(N), counts = new Uint32Array(ALPHA_BUCKETS + 1), bucketOf = new Uint8Array(N);
+    let w = 0, h = 0, raf = 0, lastKey = "";
 
     const resize = () => {
-      const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
+      const dpr = Math.min(window.devicePixelRatio || 1, 1.25);
       w = window.innerWidth; h = window.innerHeight;
       cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr);
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      lastKey = "";
     };
     resize();
 
@@ -150,77 +150,83 @@ export default function Attractor({ mode = "home", shape = "pearl" }: { mode?: "
       for (let i = 0; i < N; i++) heat[i] += (TH[i] - heat[i]) * t;
     };
 
-    const frame = () => {
+    /** Draws only when the visible state actually changed (scroll position / size). */
+    const draw = () => {
+      raf = 0;
       const mobile = w < 768;
-      const now = (performance.now() - t0) / 1000;
-
       let pose: Pose;
-      let fade = 1;
       if (mode === "home") {
+        // quantise progress so tiny scroll jitter doesn't trigger a redraw
+        const ps = HOME_KEYS.map((k) => Math.round(progress(k.id) * 400) / 400);
+        const key = `${w}x${h}:${ps.join(",")}`;
+        if (key === lastKey) return;
+        lastKey = key;
         cur.set(sets.pearl.P); heat.set(sets.pearl.heat);
         pose = HOME_START(w, h);
-        for (const k of HOME_KEYS) {
-          const p = progress(k.id);
-          if (p <= 0) continue;
-          blendInto(sets[k.shape], p);
-          pose = lerpPose(pose, k.pose(w, h), p);
-        }
+        HOME_KEYS.forEach((k, i) => {
+          if (ps[i] <= 0) return;
+          blendInto(sets[k.shape], ps[i]);
+          pose = lerpPose(pose, k.pose(w, h), ps[i]);
+        });
       } else {
+        // page mode: geometry is static; scrolling only changes CSS opacity (GPU)
+        cv.style.opacity = Math.max(0.35, 1 - window.scrollY / (h * 1.1)).toFixed(3);
+        const key = `${w}x${h}`;
+        if (key === lastKey) return;
+        lastKey = key;
         cur.set(sets[shape].P); heat.set(sets[shape].heat);
         pose = PAGE_POSE(w, h);
-        fade = Math.max(0.35, 1 - window.scrollY / (h * 1.1));
       }
-      cv.style.opacity = fade.toFixed(3);
-      const spin = reduced ? 0 : Math.sin(now * 0.1) * 0.25;
 
       const cx = mobile ? 0.5 * w : pose.cx;
       const cy = mobile ? 0.46 * h : pose.cy;
       const scl = pose.scl * (mobile ? 1.15 : 1);
-      const yaw = pose.yaw + spin, pitch = pose.pitch;
-      const cyw = Math.cos(yaw), syw = Math.sin(yaw), cp = Math.cos(pitch), sp = Math.sin(pitch);
+      const cyw = Math.cos(pose.yaw), syw = Math.sin(pose.yaw), cp = Math.cos(pose.pitch), sp = Math.sin(pose.pitch);
+      const step = mobile ? 4 : 2;
 
-      for (let i = 0; i < N; i++) {
+      counts.fill(0);
+      for (let i = 0; i < N; i += step) {
         const px = cur[3 * i], py = cur[3 * i + 1], pz = cur[3 * i + 2];
         const ax = px * cyw - py * syw, ay = px * syw + py * cyw;
         const depth = Math.max(-1, Math.min(1, (ay * cp - pz * sp) / R));
         const persp = 1 + 0.22 * depth;
         sx[i] = cx + ax * scl * persp;
         sy[i] = cy - (ay * sp + pz * cp) * scl * persp;
-        sd[i] = depth;
+        const b = Math.min(ALPHA_BUCKETS - 1, (clamp01(heat[i] * 0.7 + (depth + 1) * 0.15) * ALPHA_BUCKETS) | 0);
+        bucketOf[i] = b;
+        counts[b + 1]++;
       }
+      for (let b = 1; b <= ALPHA_BUCKETS; b++) counts[b] += counts[b - 1];
+      const fill = counts.slice(0, ALPHA_BUCKETS);
+      for (let i = step; i < N; i += step) order[fill[bucketOf[i]]++] = i;
 
       ctx.clearRect(0, 0, w, h);
       ctx.lineWidth = 1;
-      const step = mobile ? 3 : 1;
-      // batch segments into a few alpha buckets: one path per bucket
       for (let b = 0; b < ALPHA_BUCKETS; b++) {
-        const lo = b / ALPHA_BUCKETS, hi = (b + 1) / ALPHA_BUCKETS;
+        const from = counts[b], to = fill[b];
+        if (to <= from) continue;
         ctx.beginPath();
-        for (let i = step; i < N - step; i += step) {
-          const v = clamp01(heat[i] * 0.7 + (sd[i] + 1) * 0.15);
-          if (v < lo || v >= hi) continue;
-          ctx.moveTo((sx[i - step] + sx[i]) / 2, (sy[i - step] + sy[i]) / 2);
-          ctx.quadraticCurveTo(sx[i], sy[i], (sx[i + step] + sx[i]) / 2, (sy[i + step] + sy[i]) / 2);
+        for (let k = from; k < to; k++) {
+          const i = order[k], j = i - step;
+          ctx.moveTo(sx[j], sy[j]);
+          ctx.lineTo(sx[i], sy[i]);
         }
-        ctx.strokeStyle = `rgba(${rgb},${((0.05 + 0.26 * (lo + hi) / 2) * gain).toFixed(3)})`;
+        ctx.strokeStyle = `rgba(${rgb},${((0.06 + 0.28 * (b + 0.5) / ALPHA_BUCKETS) * gain).toFixed(3)})`;
         ctx.stroke();
       }
-
-      if (reduced) return;
-      if (document.hidden) timer = window.setTimeout(frame, 200);
-      else raf = requestAnimationFrame(frame);
     };
-    frame();
+    const schedule = () => { if (!raf) raf = requestAnimationFrame(draw); };
+    draw();
 
-    const onScrollReduced = () => { if (reduced) frame(); };
-    const onResize = () => { resize(); if (reduced) frame(); };
+    let rt = 0;
+    const onResize = () => { clearTimeout(rt); rt = window.setTimeout(() => { resize(); schedule(); }, 150); };
     window.addEventListener("resize", onResize);
-    window.addEventListener("scroll", onScrollReduced, { passive: true });
+    window.addEventListener("scroll", schedule, { passive: true });
     return () => {
       cancelAnimationFrame(raf);
-      clearTimeout(timer);
+      clearTimeout(rt);
       window.removeEventListener("resize", onResize);
-      window.removeEventListener("scroll", onScrollReduced);
+      window.removeEventListener("scroll", schedule);
     };
   }, [mode, shape, palette]);
 

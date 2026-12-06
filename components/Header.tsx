@@ -84,8 +84,10 @@ export default function Header() {
   const header = useRef<HTMLElement>(null);
 
   useEffect(() => {
+    // runs only on scroll/resize (at most once per frame), not continuously
     let raf = 0;
     const check = () => {
+      raf = 0;
       const hh = header.current?.offsetHeight ?? 80;
       let over = false;
       document.querySelectorAll<HTMLElement>("[data-theme='light']").forEach((el) => {
@@ -93,10 +95,16 @@ export default function Header() {
         if (r.top < hh * 0.6 && r.bottom > hh * 0.4) over = true;
       });
       setLight(over);
-      raf = requestAnimationFrame(check);
     };
-    raf = requestAnimationFrame(check);
-    return () => cancelAnimationFrame(raf);
+    const schedule = () => { if (!raf) raf = requestAnimationFrame(check); };
+    check();
+    window.addEventListener("scroll", schedule, { passive: true });
+    window.addEventListener("resize", schedule);
+    return () => {
+      cancelAnimationFrame(raf);
+      window.removeEventListener("scroll", schedule);
+      window.removeEventListener("resize", schedule);
+    };
   }, [pathname]);
 
   useEffect(() => setOpen(false), [pathname]);

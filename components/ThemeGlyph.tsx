@@ -25,7 +25,7 @@ export default function ThemeGlyph({ kind, light = false }: { kind: ThemeId; lig
     let w = 0, h = 0, raf = 0, visible = true;
 
     const resize = () => {
-      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
       w = cv.clientWidth; h = cv.clientHeight;
       cv.width = w * dpr; cv.height = h * dpr;
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -48,7 +48,11 @@ export default function ThemeGlyph({ kind, light = false }: { kind: ThemeId; lig
       }
     }
 
+    let lastT = 0;
     const draw = (time: number) => {
+      // cap at ~30fps: these are small ambient animations
+      if (time - lastT < 32 && !reduced) { raf = requestAnimationFrame(draw); return; }
+      lastT = time;
       ctx.clearRect(0, 0, w, h);
       const t = reduced ? 1.2 : time / 1000;
 
