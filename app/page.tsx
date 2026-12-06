@@ -1,5 +1,5 @@
 import Link from "next/link";
-import Attractor from "../components/Attractor";
+import Backdrop from "../components/Backdrop";
 import CitationChart from "../components/CitationChart";
 import ThemeGlyph from "../components/ThemeGlyph";
 import { lab, metrics, profile, publications, pubTypeLabel, themes, trajectory } from "../lib/data";
@@ -16,7 +16,7 @@ export default function Home() {
 
   return (
     <>
-      <Attractor mode="home" />
+      <Backdrop mode="home" />
 
       {/* ── HERO ── */}
       <section className="hero section" aria-labelledby="hero-title">
@@ -26,11 +26,6 @@ export default function Home() {
           <br />
           TO OBSERVE MORE
         </div>
-        <p className="hero-hint mono" aria-hidden="true">
-          <span className="spec-chip" /> MOVE TO SEE SPECTRA
-          <br />
-          <span className="click-chip">✦</span> CLICK TO PERTURB THE SYSTEM
-        </p>
         <h1 id="hero-title" className="display hero-title">
           <span className="line">Soumyashree</span>
           <span className="line indent">Kar</span>

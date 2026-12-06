@@ -2,6 +2,7 @@
 
 import { useEffect, useRef } from "react";
 import type { ThemeId } from "../lib/data";
+import { cssRgb, useAppearance } from "../lib/appearance";
 
 /**
  * Small generative instruments, one per research theme.
@@ -11,6 +12,7 @@ import type { ThemeId } from "../lib/data";
  */
 export default function ThemeGlyph({ kind, light = false }: { kind: ThemeId; light?: boolean }) {
   const ref = useRef<HTMLCanvasElement>(null);
+  const { palette } = useAppearance();
 
   useEffect(() => {
     const cv = ref.current;
@@ -18,8 +20,8 @@ export default function ThemeGlyph({ kind, light = false }: { kind: ThemeId; lig
     const ctx = cv.getContext("2d");
     if (!ctx) return;
     const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    const ink = light ? "12,14,13" : "236,240,232";
-    const acc = light ? "40,120,90" : "214,246,120";
+    const ink = cssRgb("--fg-rgb", cv);
+    const acc = cssRgb("--acc-rgb", cv);
     let w = 0, h = 0, raf = 0, visible = true;
 
     const resize = () => {
@@ -123,7 +125,7 @@ export default function ThemeGlyph({ kind, light = false }: { kind: ThemeId; lig
     raf = requestAnimationFrame(draw);
     window.addEventListener("resize", resize);
     return () => { cancelAnimationFrame(raf); io.disconnect(); window.removeEventListener("resize", resize); };
-  }, [kind, light]);
+  }, [kind, light, palette]);
 
   return <canvas ref={ref} className="glyph" aria-hidden="true" />;
 }

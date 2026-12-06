@@ -26,8 +26,7 @@ export default function Footer() {
         </div>
       </div>
       <div className="footer-base">
-        <p className="dim">© {new Date().getFullYear()} DR. SOUMYASHREE KAR · PEARL LAB · CSRE, IIT BOMBAY</p>
-        <p className="dim">BACKGROUND: AN AIZAWA ATTRACTOR, A CHAOTIC ORBIT SHAPED LIKE A PEARL. HOVER FOR SPECTRA, CLICK TO PERTURB IT.</p>
+        <p className="dim">© {new Date().getFullYear()} DR. SOUMYASHREE KAR. ALL RIGHTS RESERVED.</p>
       </div>
       <div className="footer-credit">
         <span className="dim">DESIGNED &amp; DEVELOPED BY</span>

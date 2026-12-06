@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 import Logo from "./Logo";
+import AppearancePanel from "./AppearancePanel";
 
 const NAV = [
   { href: "/", label: "Home" },
@@ -136,6 +137,8 @@ export default function Header() {
           <ScrambleLink key={n.href} href={n.href} label={n.label.toUpperCase()} active={isActive(n.href)} />
         ))}
       </nav>
+
+      <AppearancePanel />
 
       <button className="menu-btn mono" aria-expanded={open} aria-controls="mobile-nav" onClick={() => setOpen((o) => !o)}>
         {open ? "CLOSE" : "MENU"}

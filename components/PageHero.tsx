@@ -1,4 +1,5 @@
-import Attractor, { type Shape } from "./Attractor";
+import Backdrop from "./Backdrop";
+import type { Shape } from "./Attractor";
 
 export default function PageHero({
   index,
@@ -15,7 +16,7 @@ export default function PageHero({
 }) {
   return (
     <>
-      <Attractor mode="page" shape={shape} />
+      <Backdrop mode="page" shape={shape} />
       <section className="page-hero section">
         <p className="mono kicker reveal">
           <span className="accent">{index}</span> / {kicker}
