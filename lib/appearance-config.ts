@@ -18,9 +18,10 @@ export const PALETTES = [
 ] as const;
 
 export const LAYOUTS = [
-  { id: "immersive", label: "Immersive", note: "Large type, full-screen" },
-  { id: "editorial", label: "Editorial", note: "Serif headings, classic feel" },
-  { id: "minimal", label: "Minimal", note: "Compact, quieter header" },
+  { id: "immersive", label: "Immersive", note: "Huge name, bottom right" },
+  { id: "editorial", label: "Centred", note: "Symmetric, serif, classic" },
+  { id: "minimal", label: "Minimal", note: "Left-aligned, compact" },
+  { id: "sidebar", label: "Sidebar", note: "Fixed side menu, academic" },
 ] as const;
 
 export type Bg = (typeof BACKGROUNDS)[number]["id"];

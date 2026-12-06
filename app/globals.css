@@ -623,10 +623,11 @@ main, .site-footer { position: relative; z-index: 1; }
 .ap-pal { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 8px 4px; border: 1px solid var(--line); border-radius: 8px; transition: border-color 0.2s; }
 .ap-sw { position: relative; width: 28px; height: 28px; border-radius: 50%; border: 1px solid rgba(var(--text-rgb), 0.25); overflow: hidden; }
 .ap-sw span { position: absolute; inset: 50% 0 0 50%; }
-.ap-list { display: flex; flex-direction: column; gap: 6px; }
-.ap-lay { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 8px; text-align: left; transition: border-color 0.2s; }
-.ap-lay .mono { font-size: 10.5px; }
-.ap-lay-t { font-size: 15px; }
+.ap-list { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.ap-lay { display: flex; flex-direction: column; gap: 4px; padding: 8px; border: 1px solid var(--line); border-radius: 8px; text-align: left; transition: border-color 0.2s; }
+.ap-lay svg { width: 100%; height: 44px; color: var(--accent); background: rgba(var(--text-rgb), 0.04); border-radius: 4px; margin-bottom: 2px; }
+.ap-lay .mono { font-size: 9.5px; line-height: 1.35; }
+.ap-lay-t { font-size: 14px; }
 .ap-bg:hover, .ap-pal:hover, .ap-lay:hover { border-color: rgba(var(--text-rgb), 0.4); }
 .ap-bg.on, .ap-pal.on, .ap-lay.on { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
 .ap-reset { align-self: flex-start; font-size: 10.5px; color: var(--dim); border-bottom: 1px solid var(--line); }
@@ -685,3 +686,63 @@ html[data-layout="minimal"] .hero-scroll { display: none; }
 @keyframes bg-drift { from { transform: translate3d(-1.5%, -2%, 0); } to { transform: translate3d(1.5%, 2%, 0); } }
 @keyframes bg-twinkle { from { opacity: 0.35; } to { opacity: 1; } }
 @media (prefers-reduced-motion: reduce) { .bgfx-drift, .bgfx-twinkle { animation: none; } }
+
+/* ═════════════════════ LAYOUT POSITIONING ═════════════════════ */
+
+/* ── Centred (data-layout=editorial): symmetric header + hero ── */
+html[data-layout="editorial"] .site-header { grid-template-columns: 1fr; justify-items: center; row-gap: 14px; padding-top: 22px; }
+html[data-layout="editorial"] .hdr-clock, html[data-layout="editorial"] .hdr-status, html[data-layout="editorial"] .brand-sub { display: none; }
+html[data-layout="editorial"] .hdr-nav { grid-template-columns: repeat(6, auto); column-gap: 30px; justify-self: center; }
+html[data-layout="editorial"] .appear { position: absolute; right: var(--px); top: 26px; }
+html[data-layout="editorial"] .hero { flex-direction: column; align-items: center; justify-content: center; text-align: center; padding-bottom: 0; }
+html[data-layout="editorial"] .hero-title { position: static; text-align: center; }
+html[data-layout="editorial"] .hero-title .indent { padding-left: 0; }
+html[data-layout="editorial"] .hero-caption { position: static; text-align: center; margin-top: 36px; }
+html[data-layout="editorial"] .hero-scroll { position: absolute; bottom: 40px; left: 50%; transform: translateX(-50%); }
+html[data-layout="editorial"] .page-hero { align-items: center; text-align: center; }
+html[data-layout="editorial"] .page-hero .lede { margin: 0 auto; }
+html[data-layout="editorial"] .statement > .h-xl, html[data-layout="editorial"] .join .h-xl { text-align: center; margin-left: auto; margin-right: auto; }
+html[data-layout="editorial"] .pub-controls { padding-top: 128px; }
+@media (max-width: 860px) {
+  html[data-layout="editorial"] .site-header { grid-template-columns: 1fr auto auto; justify-items: stretch; }
+  html[data-layout="editorial"] .appear { position: relative; top: auto; right: auto; justify-self: end; }
+  html[data-layout="editorial"] .pub-controls { padding-top: 100px; }
+}
+
+/* ── Minimal: everything left-aligned, name sits mid-screen ── */
+html[data-layout="minimal"] .hero { flex-direction: column; justify-content: center; align-items: flex-start; padding-bottom: 0; }
+html[data-layout="minimal"] .hero-title { position: static; text-align: left; }
+html[data-layout="minimal"] .hero-title .indent { padding-left: 0; }
+html[data-layout="minimal"] .hero-caption { position: static; margin-top: 28px; }
+
+/* ── Sidebar: fixed left column with brand, menu and status ── */
+@media (min-width: 1025px) {
+  html[data-layout="sidebar"] body { padding-left: 264px; }
+  html[data-layout="sidebar"] .site-header {
+    inset: 0 auto 0 0; width: 264px; display: flex; flex-direction: column; align-items: flex-start; gap: 30px;
+    padding: 32px 28px; border-right: 1px solid var(--line); background: rgba(var(--ink-rgb), 0.86);
+  }
+  html[data-layout="sidebar"] .site-header::before { display: none; }
+  html[data-layout="sidebar"] .site-header.on-light { color: var(--text); }
+  html[data-layout="sidebar"] .on-light .navlink::before { background: var(--accent); }
+  html[data-layout="sidebar"] .on-light .hdr-live { color: var(--accent); }
+  html[data-layout="sidebar"] .brand { flex-direction: column; align-items: flex-start; gap: 14px; }
+  html[data-layout="sidebar"] .brand-mark { width: 48px; height: 48px; }
+  html[data-layout="sidebar"] .brand-name { font-size: 24px; white-space: normal; line-height: 1.1; }
+  html[data-layout="sidebar"] .brand-sub { display: block; border-left: 0; padding-left: 0; margin-left: 0; }
+  html[data-layout="sidebar"] .hdr-nav { order: 1; grid-template-columns: 1fr; row-gap: 8px; font-size: 13.5px; }
+  html[data-layout="sidebar"] .hdr-status { order: 2; display: block; justify-self: auto; }
+  html[data-layout="sidebar"] .hdr-clock { order: 3; padding-top: 0; }
+  html[data-layout="sidebar"] .appear { order: 4; margin-top: auto; }
+  html[data-layout="sidebar"] .appear-panel { top: auto; bottom: calc(100% + 12px); left: 0; right: auto; }
+  html[data-layout="sidebar"] .hero-title { right: auto; left: var(--px); font-size: clamp(56px, 8.5vw, 150px); }
+  html[data-layout="sidebar"] .hero-caption { right: auto; left: var(--px); }
+  html[data-layout="sidebar"] .hero-scroll { display: none; }
+  html[data-layout="sidebar"] .page-title { font-size: clamp(52px, 8vw, 150px); }
+  html[data-layout="sidebar"] .pub-controls { padding-top: 28px; }
+  html[data-layout="sidebar"] .section { padding-left: 32px; padding-right: 32px; }
+  html[data-layout="sidebar"] .rtable { font-size: 13.5px; }
+  html[data-layout="sidebar"] .rt-focus, html[data-layout="sidebar"] .rt-q, html[data-layout="sidebar"] .rt-out { min-width: 170px; }
+  html[data-layout="sidebar"] .rt-theme { min-width: 120px; font-size: 21px; }
+  html[data-layout="sidebar"] .rtable .tags { min-width: 150px; }
+}

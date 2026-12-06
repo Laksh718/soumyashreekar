@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { BACKGROUNDS, LAYOUTS, PALETTES, resetAppearance, setAppearance, useAppearance, type Bg } from "../lib/appearance";
+import { BACKGROUNDS, LAYOUTS, PALETTES, resetAppearance, setAppearance, useAppearance, type Bg, type Layout } from "../lib/appearance";
 
 /** Tiny line drawings that preview each background option. */
 function BgThumb({ id }: { id: Bg }) {
@@ -41,6 +41,48 @@ function BgThumb({ id }: { id: Bg }) {
       );
     default:
       return <svg {...common}><path d="M22 18h16" opacity=".3" /></svg>;
+  }
+}
+
+/** Schematic wireframes showing where things sit in each layout. */
+function LayoutThumb({ id }: { id: Layout }) {
+  const t = { fill: "currentColor" } as const;
+  const d = { fill: "currentColor", opacity: 0.35 } as const;
+  switch (id) {
+    case "immersive":
+      return (
+        <svg viewBox="0 0 60 40">
+          <rect x="3" y="3" width="10" height="2" {...d} /><rect x="40" y="3" width="17" height="2" {...d} />
+          <rect x="22" y="20" width="35" height="6" rx="1" {...t} /><rect x="30" y="28" width="16" height="6" rx="1" {...t} />
+          <rect x="34" y="36" width="23" height="1.5" {...d} />
+        </svg>
+      );
+    case "editorial":
+      return (
+        <svg viewBox="0 0 60 40">
+          <rect x="24" y="3" width="12" height="2" {...d} /><rect x="14" y="7" width="32" height="1.5" {...d} />
+          <rect x="12" y="16" width="36" height="6" rx="1" {...t} /><rect x="22" y="24" width="16" height="6" rx="1" {...t} />
+          <rect x="17" y="33" width="26" height="1.5" {...d} />
+        </svg>
+      );
+    case "minimal":
+      return (
+        <svg viewBox="0 0 60 40">
+          <rect x="3" y="3" width="10" height="2" {...d} /><rect x="28" y="3" width="29" height="1.5" {...d} />
+          <rect x="3" y="14" width="26" height="4.5" rx="1" {...t} /><rect x="3" y="20" width="12" height="4.5" rx="1" {...t} />
+          <rect x="3" y="28" width="22" height="1.5" {...d} />
+        </svg>
+      );
+    default:
+      return (
+        <svg viewBox="0 0 60 40">
+          <rect x="0" y="0" width="15" height="40" {...d} opacity={0.14} />
+          <rect x="3" y="4" width="8" height="2" {...d} />
+          {[10, 13, 16, 19, 22, 25].map((y) => <rect key={y} x="3" y={y} width="7" height="1.2" {...d} />)}
+          <rect x="20" y="16" width="30" height="5" rx="1" {...t} /><rect x="20" y="23" width="14" height="5" rx="1" {...t} />
+          <rect x="20" y="32" width="24" height="1.5" {...d} />
+        </svg>
+      );
   }
 }
 
@@ -107,6 +149,7 @@ export default function AppearancePanel() {
             <div className="ap-list">
               {LAYOUTS.map((l) => (
                 <button key={l.id} className={`ap-lay${a.layout === l.id ? " on" : ""}`} aria-pressed={a.layout === l.id} onClick={() => setAppearance({ layout: l.id })}>
+                  <LayoutThumb id={l.id} />
                   <span className="ap-lay-t">{l.label}</span>
                   <span className="mono dim">{l.note}</span>
                 </button>
